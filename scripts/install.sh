@@ -19,6 +19,7 @@ fi
 
 if [[ ! -f "$ROOT/docs.json" ]]; then
   cp "$ROOT/docs.json.example" "$ROOT/docs.json"
+  sed -i "s|\"./examples/|\"$ROOT/examples/|g" "$ROOT/docs.json"
   echo "created $ROOT/docs.json (edit the roots before indexing)"
 fi
 

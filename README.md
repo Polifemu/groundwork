@@ -220,7 +220,7 @@ groundwork/
 ├── knowledge-navigation/  # SKILL.md for Claude/Codex/OpenCode
 ├── docs.json.example      # roots, embedding, chunking, exclusions
 ├── config/                # kn.env, OpenCode template, MCP snippets
-├── compose/               # postgres / full (Neo4j) / minimal
+├── compose/               # postgres / full (Neo4j)
 ├── scripts/               # install.sh, doctor.sh
 ├── examples/              # sample-kb, sample-repo
 ├── docs/                  # architecture, layers, profiles, adding a source
