@@ -83,8 +83,7 @@ Graphicle or an LLM.
 4. **OCR container is external.** `docs_index.py` calls
    `docker exec $KN_OCR_CONTAINER tesseract`; without it, scanned PDFs stay in
    the queue.
-5. **No `kn selftest` yet.** The contract tests do not start Postgres; the docs
-   smoke test is manual.
+5. **No `kn selftest` CLI yet.** `scripts/selftest.sh` covers the docs profile with Docker; a `kn selftest` subcommand with a Postgres-free fixture is next.
 6. **No Docker image for the whole stack.** Postgres is containerized; the
    gateway and indexer run on the host.
 
