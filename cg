@@ -5,6 +5,11 @@
 set -euo pipefail
 
 GRAPHIFY="${KN_GRAPHIFY:-$(command -v graphify || true)}"
+if [[ -z "$GRAPHIFY" ]]; then
+  for candidate in "$HOME/Code/ai-projects/graphify/.venv/bin/graphify" "$HOME/.local/bin/graphify"; do
+    if [[ -x "$candidate" ]]; then GRAPHIFY="$candidate"; break; fi
+  done
+fi
 if [[ -z "$GRAPHIFY" || ! -x "$GRAPHIFY" ]]; then
   echo "graphify not found; install it or set KN_GRAPHIFY" >&2
   exit 1
