@@ -10,7 +10,7 @@
     "api": "openai",
     "model": "nomic-embed-text",
     "dim": 768,
-    "dimensions": 768,
+    "dimensions": null,
     "batch": 32,
     "url": "http://127.0.0.1:11434/v1"
   },

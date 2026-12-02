@@ -6,9 +6,10 @@ description: Navigate code AND personal knowledge through the single MCP endpoin
 # Knowledge navigation (un solo endpoint, grafo + grep)
 
 Ogni codebase ha un grafo locale (`.graphicle/graph.json` o `graphify-out/graph.json`),
-c'è un grafo globale cross-repo (`~/.graphify/global-graph.json`, 40 codebase) e c'è
-la memoria revisionata del workspace (Graphicole, con sorgenti citabili). Tutto è
-raggiungibile da **un solo endpoint MCP**: `knowledge-navigation` (gateway `kn-mcp`).
+c'è un grafo globale cross-repo (`~/.kn/global-graph.json` o
+`~/.graphify/global-graph.json`) e c'è la memoria revisionata del workspace
+(Graphicle, con sorgenti citabili). Tutto è raggiungibile da **un solo endpoint
+MCP**: `knowledge-navigation` (gateway `kn-mcp`).
 
 Il grafo è la mappa: veloce per orientarsi, vedere struttura e blast radius.
 grep/read/glob sono la verità: righe esatte, match reali, riferimenti dinamici.
