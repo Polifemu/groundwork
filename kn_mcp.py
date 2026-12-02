@@ -29,6 +29,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -130,6 +131,8 @@ PG_CONTAINER = os.environ.get("KN_PG_CONTAINER", "groundwork-postgres")
 PG_USER = os.environ.get("KN_PG_USER", "groundwork")
 PG_DB = os.environ.get("KN_PG_DB", "groundwork")
 FACTS_TABLE = os.environ.get("KN_FACTS_TABLE", "mem0")
+
+MEMORY_DIR = Path(os.environ.get("KN_MEMORY_DIR", str(HERE / "memory"))).expanduser()
 
 CONNECT_TIMEOUT = float(os.environ.get("KN_CONNECT_TIMEOUT", "15"))
 CALL_TIMEOUT = float(os.environ.get("KN_CALL_TIMEOUT", "120"))
@@ -421,6 +424,60 @@ def _find_local_graph(start: Path) -> Path | None:
         d = d.parent
 
 
+def _memory_files() -> list[Path]:
+    if not MEMORY_DIR.is_dir():
+        return []
+    return sorted(path for path in MEMORY_DIR.rglob("*.md") if path.is_file())
+
+
+def _memory_tokens(text: str) -> set[str]:
+    return {word for word in re.findall(r"[a-z0-9àèéìòù]+", text.lower()) if len(word) > 2}
+
+
+def _file_memory_search(query: str, limit: int = 5) -> str:
+    """Deterministic fallback when Graphicle is not installed."""
+    query_tokens = _memory_tokens(query)
+    hits: list[tuple[int, Path, str]] = []
+    for path in _memory_files():
+        text = path.read_text(encoding="utf-8", errors="replace")
+        score = len(query_tokens & _memory_tokens(text))
+        if score:
+            hits.append((score, path, text))
+    hits.sort(key=lambda item: -item[0])
+    if not hits:
+        return "not_found (file memory: no matching note)"
+    out = ["File-based memory (fallback) — cite path:line:"]
+    for _score, path, text in hits[: max(1, limit)]:
+        lines = text.splitlines()
+        line_no = 1
+        for index, line in enumerate(lines, start=1):
+            if query_tokens & _memory_tokens(line):
+                line_no = index
+                break
+        snippet = " ".join(lines[max(0, line_no - 2): line_no + 2]).strip()
+        out.append(f"- {path.relative_to(MEMORY_DIR)}:{line_no} — {snippet[:300]}")
+    return "\n".join(out)
+
+
+def _file_memory_list() -> str:
+    projects = [
+        {"name": path.stem, "path": str(path.relative_to(MEMORY_DIR))}
+        for path in _memory_files()
+    ]
+    return json.dumps({"projects": projects, "source": "file-fallback"}, ensure_ascii=False, indent=2)
+
+
+def _file_memory_read(ref: str, max_chars: int = 12000) -> str:
+    candidate = (MEMORY_DIR / ref).expanduser().resolve()
+    root = MEMORY_DIR.resolve()
+    if root not in candidate.parents and candidate != root:
+        return f"ref outside the memory directory: {ref}"
+    if not candidate.is_file():
+        return f"not found: {ref}"
+    text = candidate.read_text(encoding="utf-8", errors="replace")
+    return f"--- {ref} ---\n{text[:max_chars]}"
+
+
 class Upstream:
     """An MCP upstream that reconnects after transport failures.
 
@@ -545,6 +602,8 @@ async def _kn_status() -> str:
             "upstream": f"{GRAPHICLE} mcp --workspace --tools memory",
             "connected": MEMORY.session is not None,
             "last_error": MEMORY.last_error,
+            "fallback": None if GRAPHICLE.is_file() else "file",
+            "file_notes": len(_memory_files()) if not GRAPHICLE.is_file() else None,
             "pgvector_facts": _pg_count(),
         },
         "global_graph": {
@@ -601,7 +660,7 @@ async def _kn_search(query: str, max_tokens: int = 3000, repo: str | None = None
         if local is not None:
             def _local_query() -> str:
                 proc = subprocess.run(
-                    [str(GRAPHICLE), "graph", "query", query, "--graph", str(local), "--budget", str(max_tokens)],
+                    [str(GRAPHIFY), "query", query, "--graph", str(local), "--budget", str(max_tokens)],
                     capture_output=True, text=True, timeout=CALL_TIMEOUT,
                 )
                 return (proc.stdout or proc.stderr or "").strip()
@@ -664,7 +723,7 @@ def _kn_affected(symbol: str, depth: int = 2, relation: str | None = None, repo:
         graph = _find_local_graph(Path.cwd()) or GLOBAL_GRAPH
     if not graph.is_file():
         return f"grafo non trovato: {graph}"
-    cmd = [str(GRAPHICLE), "graph", "affected", symbol, "--graph", str(graph), "--depth", str(depth)]
+    cmd = [str(GRAPHIFY), "affected", symbol, "--graph", str(graph), "--depth", str(depth)]
     if relation:
         cmd += ["--relation", relation]
     try:
@@ -794,7 +853,7 @@ def _kn_refresh(scope: str = "local", path: str | None = None) -> str:
     if not target.is_dir():
         return f"directory inesistente: {target}"
     if scope == "local":
-        cmd = [str(GRAPHICLE), "graph", "update", str(target)]
+        cmd = [str(GRAPHIFY), "update", str(target)]
         timeout = LONG_TIMEOUT
     else:
         # sweep.py is stdlib-only: run it with a plain python3 when available.
@@ -837,6 +896,18 @@ async def on_call_tool(ctx, params):  # noqa: ARG001
             f"script (expected {optional_script})",
             True,
         )
+    if name in {"recall_project", "read_project_source", "list_projects"}:
+        if GRAPHICLE.is_file():
+            try:
+                return await MEMORY.call(name, arguments)
+            except Exception:  # noqa: BLE001 - fall back to the file memory
+                pass
+        if name == "list_projects":
+            return _text_result(_file_memory_list())
+        if name == "read_project_source":
+            ref = str(arguments.get("path") or arguments.get("source_id") or "")
+            return _text_result(_file_memory_read(ref))
+        return _text_result(_file_memory_search(str(arguments.get("question") or "")))
     try:
         if name == "kn_status":
             return _text_result(await _kn_status())

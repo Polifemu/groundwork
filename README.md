@@ -12,6 +12,8 @@ memory, no duplicated stores, no prompt that guesses.
 > **Status:** pre-alpha. The gateway, the document indexer, the installer and the
 > sample knowledge base work locally. The code-graph and reviewed-memory layers
 > connect to external upstreams (Graphify, Graphicle); see [Layers](#layers).
+> See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for what works on a fresh clone
+> and what is still optional.
 
 The invariant: **the graph is the map; grep/read is the truth.** Every answer
 carries a citation (`file:line`, `path:page`, `fact:id`) or says `not_found`.
@@ -46,7 +48,7 @@ agents ──MCP stdio──► kn-mcp ──HTTP──► code graph (Graphify 
 | Layer | What it answers | Default | Fallback |
 |---|---|---|---|
 | **Code graph** | where is X, who calls it, blast radius | Graphify MCP on `:8095` | `grep` + `read` |
-| **Reviewed memory** | what did we decide, and why | Graphicle workspace | `docs/decisions.md` |
+| **Reviewed memory** | what did we decide, and why | Graphicle workspace | `memory/` Markdown notes |
 | **Documents** | what does the PDF say, on which page | Postgres + pgvector + OCR | folder + full-text |
 | **Facts** | stable rules, numbers, preferences | Postgres + pgvector | YAML/JSON |
 | **Analytics** | communities, entities, multi-hop | Neo4j (optional) | — |
@@ -85,6 +87,9 @@ endpoint (Ollama with `nomic-embed-text`, or any OpenAI-compatible server).
 ```bash
 git clone https://github.com/Polifemu/groundwork && cd groundwork
 ./scripts/install.sh
+
+# Optional but recommended: prove the docs + MCP core in one command.
+./scripts/selftest.sh
 
 # Postgres + pgvector
 docker compose -f compose/postgres.yml up -d
@@ -181,12 +186,15 @@ into a graph; `graphify serve` exposes it over MCP on `:8095`. Groundwork's
 gateway connects to that URL (`KN_CODE_MCP_URL`). Every edge is tagged
 `EXTRACTED` or `INFERRED`; treat inferred edges as leads and verify with grep.
 
-### Reviewed memory (Graphicle)
+### Reviewed memory (Graphicle + file fallback)
 
 [Graphicle](https://graphicle.com) provides reviewed memory and citable sources.
-The gateway connects to `graphicle mcp --workspace --tools memory`. If you do not
-use Graphicle, the memory tools return a clear "upstream unavailable"; the rest
-of the stack still works.
+The gateway connects to `graphicle mcp --workspace --tools memory`.
+
+If Graphicle is not installed, `recall_project`, `list_projects` and
+`read_project_source` fall back to Markdown notes in [`memory/`](memory/) with
+`path:line` citations. The fallback is deterministic and local; it is not a
+replacement for reviewed memory, but it makes the layer reproducible.
 
 ### Documents and facts
 
@@ -224,6 +232,7 @@ groundwork/
 ├── docs_index.py          # document indexer: extract, chunk, embed, search, OCR
 ├── tools.json             # stable tool schemas
 ├── KNOWLEDGE_NAVIGATION.md# agent-facing contract
+├── REPRODUCIBILITY.md     # what a fresh clone can prove, and what it cannot
 ├── knowledge-navigation/  # SKILL.md for Claude/Codex/OpenCode
 ├── docs.json.example      # roots, embedding, chunking, exclusions
 ├── config/                # kn.env, OpenCode template, MCP snippets

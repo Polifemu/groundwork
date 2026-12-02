@@ -1,7 +1,7 @@
 PY ?= python3
 KN ?= ./bin/kn
 
-.PHONY: install postgres index demo test doctor clean
+.PHONY: install postgres index demo test doctor selftest clean
 
 install:
 	./scripts/install.sh
@@ -22,6 +22,9 @@ test:
 
 doctor:
 	$(KN) doctor
+
+selftest:
+	./scripts/selftest.sh
 
 clean:
 	rm -rf .venv bin docs-index.log .docs-index.lock

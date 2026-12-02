@@ -10,7 +10,7 @@
 | Dominio | Cosa contiene | Come si interroga |
 |---|---|---|
 | **Code graph** | Grafo globale cross-repo + grafo locale per repo: simboli, call, dipendenze, community | `query_graph`, `get_node`, `get_neighbors`, `get_community`, `god_nodes`, `graph_stats`, `shortest_path`, `kn_affected`, `code_search`, `code_callers` |
-| **Knowledge / memoria** | Memoria revisionata e sorgenti citabili del workspace + fatti durevoli in pgvector | `recall_project`, `read_project_source`, `list_projects`, `pack`, `kn_facts` |
+| **Knowledge / memoria** | Memoria revisionata e sorgenti citabili del workspace + fatti durevoli in pgvector; fallback file-based su `memory/` se Graphicle non è installato | `recall_project`, `read_project_source`, `list_projects`, `pack`, `kn_facts` |
 | **Documenti** | I tuoi documenti: PDF, note, corsi, codice; testo estratto + embedding locali, citazioni `path:pagina` | `kn_docs_search`, `kn_docs_read`, `kn_docs_status` |
 | **Biblioteca Tier 1/2** | Documenti canonici + concetti e relazioni dai libri Tier 2; citazioni `path` e `path:pagina` | `library_search`, `library_concept` |
 | **Meta** | Stato e freschezza di tutti gli store; ricerca unificata (grafo + memoria + fatti); refresh | `kn_status`, `kn_search`, `kn_facts`, `kn_refresh` |

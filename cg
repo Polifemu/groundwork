@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# cg — code graph for the current repo (or the global graph), via Graphify.
+# Usage: cg affected "symbol" [--depth N] | cg query "..." | cg path A B
+#        cg explain X | cg god-nodes
+set -euo pipefail
+
+GRAPHIFY="${KN_GRAPHIFY:-$(command -v graphify || true)}"
+if [[ -z "$GRAPHIFY" || ! -x "$GRAPHIFY" ]]; then
+  echo "graphify not found; install it or set KN_GRAPHIFY" >&2
+  exit 1
+fi
+
+graph=""
+dir="$PWD"
+while [[ "$dir" != "/" ]]; do
+  for candidate in "$dir/graphify-out/graph.json" "$dir/.graphicle/graph.json"; do
+    if [[ -f "$candidate" ]]; then
+      if [[ -z "$graph" || "$candidate" -nt "$graph" ]]; then graph="$candidate"; fi
+    fi
+  done
+  [[ -n "$graph" ]] && break
+  dir="$(dirname "$dir")"
+done
+
+if [[ -z "$graph" ]]; then
+  for candidate in "${KN_GLOBAL_GRAPH:-}" "$HOME/.kn/global-graph.json" "$HOME/.graphify/global-graph.json"; do
+    if [[ -n "$candidate" && -f "$candidate" ]]; then graph="$candidate"; break; fi
+  done
+fi
+
+if [[ -z "$graph" ]]; then
+  echo "no graph found; set KN_GLOBAL_GRAPH or run: graphify update ." >&2
+  exit 1
+fi
+
+case "${1:-}" in
+  query|path|explain|affected|god-nodes)
+    exec "$GRAPHIFY" "$@" --graph "$graph"
+    ;;
+  *)
+    exec "$GRAPHIFY" "$@"
+    ;;
+esac

@@ -83,7 +83,12 @@ GRAPHICLE = _path(
     str(HOME / ".local/bin/graphicle"),
     default=str(HOME / ".local/bin/graphicle"),
 )
-CG = _path("KN_CG", str(HOME / ".local/bin/cg"), default=str(HOME / ".local/bin/cg"))
+CG = _path(
+    "KN_CG",
+    str(HERE / "cg"),
+    str(HOME / ".local/bin/cg"),
+    default=str(HERE / "cg"),
+)
 SWEEP = _path(
     "KN_SWEEP",
     str(HOME / "Code/ai-workspace/codegraph/sweep.py"),
@@ -642,7 +647,7 @@ def cmd_search(args: argparse.Namespace) -> int:
         d = d.parent
     graph = local or GLOBAL_GRAPH
     print(f"## Code graph\n(graph: {graph})")
-    proc = run([str(GRAPHICLE), "graph", "query", query, "--graph", str(graph), "--budget", str(args.tokens)], timeout=120)
+    proc = run([str(GRAPHIFY), "query", query, "--graph", str(graph), "--budget", str(args.tokens)], timeout=120)
     print(proc.stdout.strip() or proc.stderr.strip())
     print("\n## Memory & documents")
     proc = run([str(GRAPHICLE), "context", query, "--workspace", "--max-tokens", str(args.tokens)], timeout=120)
@@ -846,7 +851,7 @@ def cmd_refresh(args: argparse.Namespace) -> int:
     if args.global_:
         cmd = [PLAIN_PYTHON, str(SWEEP), "--path", target, "--tag", tag_for_path(target)]
     else:
-        cmd = [str(GRAPHICLE), "graph", "update", target]
+        cmd = [str(GRAPHIFY), "update", target]
     print(" ".join(cmd))
     proc = subprocess.run(cmd, timeout=900)
     return proc.returncode
