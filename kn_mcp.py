@@ -163,6 +163,13 @@ path:page citations. Use them before grepping when you need the best candidates.
 
 PR_TOOLS = {"list_prs", "get_pr_impact", "triage_prs"}
 
+OPTIONAL_TOOLS = {
+    "code_search": SEMANTIC_QUERY,
+    "code_callers": SEMANTIC_QUERY,
+    "library_search": LIBRARY_QUERY,
+    "library_concept": LIBRARY_CONCEPT,
+}
+
 META_TOOLS = [
     {
         "name": "kn_status",
@@ -804,7 +811,11 @@ def _kn_refresh(scope: str = "local", path: str | None = None) -> str:
 
 
 async def on_list_tools(ctx, params):  # noqa: ARG001
-    tools = [types.Tool(**meta) for meta in META_TOOLS]
+    tools = [
+        types.Tool(**meta)
+        for meta in META_TOOLS
+        if meta["name"] not in OPTIONAL_TOOLS or OPTIONAL_TOOLS[meta["name"]].is_file()
+    ]
     for definition in TOOL_DEFS.values():
         tools.append(
             types.Tool(
@@ -819,6 +830,13 @@ async def on_list_tools(ctx, params):  # noqa: ARG001
 async def on_call_tool(ctx, params):  # noqa: ARG001
     name = params.name
     arguments = dict(params.arguments or {})
+    optional_script = OPTIONAL_TOOLS.get(name)
+    if optional_script is not None and not optional_script.is_file():
+        return _text_result(
+            f"[{name} not configured] set the matching KN_* variable to an existing "
+            f"script (expected {optional_script})",
+            True,
+        )
     try:
         if name == "kn_status":
             return _text_result(await _kn_status())

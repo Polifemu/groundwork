@@ -67,6 +67,11 @@ one and how to fix it; it does not return a confident empty answer.
 | **Documents** | `kn_docs_search`, `kn_docs_read`, `kn_docs_status` |
 | **Meta** | `kn_status`, `kn_search`, `kn_affected`, `kn_refresh` |
 
+The gateway exposes **19 core tools**. Four code-graph extras (`code_search`,
+`code_callers`, `library_search`, `library_concept`) appear only when their
+scripts are configured via `KN_SEMANTIC_QUERY`, `KN_LIBRARY_QUERY` and
+`KN_LIBRARY_CONCEPT`; a fresh clone lists 19, a full machine lists 23.
+
 The stable JSON schemas live in [`tools.json`](tools.json); the agent-facing
 contract is [`KNOWLEDGE_NAVIGATION.md`](KNOWLEDGE_NAVIGATION.md).
 
