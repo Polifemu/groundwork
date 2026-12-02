@@ -1,5 +1,7 @@
 # Groundwork
 
+[![CI](https://github.com/Polifemu/groundwork/actions/workflows/ci.yml/badge.svg)](https://github.com/Polifemu/groundwork/actions/workflows/ci.yml)
+
 **One MCP endpoint for your code, your memory, your facts and your documents.**
 
 Groundwork is the public distribution of **`kn`**, the knowledge-navigation
