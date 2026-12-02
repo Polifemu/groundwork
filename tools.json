@@ -1,0 +1,377 @@
+{
+ "graph": [
+  {
+   "name": "query_graph",
+   "description": "Search the knowledge graph using BFS or DFS. Returns relevant nodes and edges as text context.",
+   "input_schema": {
+    "properties": {
+     "question": {
+      "type": "string",
+      "description": "Natural language question or keyword search"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "bfs",
+       "dfs"
+      ],
+      "default": "bfs",
+      "description": "bfs=broad context, dfs=trace a specific path"
+     },
+     "depth": {
+      "type": "integer",
+      "default": 3,
+      "description": "Traversal depth (1-6)"
+     },
+     "token_budget": {
+      "type": "integer",
+      "default": 2000,
+      "description": "Max output tokens"
+     },
+     "context_filter": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional explicit edge-context filter, e.g. ['call', 'field']"
+     },
+     "project_path": {
+      "type": "string",
+      "description": "Absolute path to a project directory containing graphify-out/graph.json. Optional — defaults to the graph this server was started with."
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_node",
+   "description": "Get full details for a specific node by label or ID.",
+   "input_schema": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "description": "Node label or ID to look up"
+     },
+     "node_id": {
+      "type": "string",
+      "description": "Alias for label (node id)"
+     },
+     "project_path": {
+      "type": "string",
+      "description": "Absolute path to a project directory containing graphify-out/graph.json. Optional — defaults to the graph this server was started with."
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_neighbors",
+   "description": "Get all direct neighbors of a node with edge details.",
+   "input_schema": {
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "node_id": {
+      "type": "string",
+      "description": "Alias for label (node id)"
+     },
+     "relation_filter": {
+      "type": "string",
+      "description": "Optional: filter by relation type"
+     },
+     "token_budget": {
+      "type": "integer",
+      "default": 2000,
+      "description": "Max output tokens"
+     },
+     "project_path": {
+      "type": "string",
+      "description": "Absolute path to a project directory containing graphify-out/graph.json. Optional — defaults to the graph this server was started with."
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_community",
+   "description": "Get all nodes in a community by community ID.",
+   "input_schema": {
+    "properties": {
+     "community_id": {
+      "type": "integer",
+      "description": "Community ID (0-indexed by size)"
+     },
+     "token_budget": {
+      "type": "integer",
+      "default": 2000,
+      "description": "Max output tokens"
+     },
+     "project_path": {
+      "type": "string",
+      "description": "Absolute path to a project directory containing graphify-out/graph.json. Optional — defaults to the graph this server was started with."
+     }
+    },
+    "required": [
+     "community_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "god_nodes",
+   "description": "Return the most connected nodes - the core abstractions of the knowledge graph.",
+   "input_schema": {
+    "properties": {
+     "top_n": {
+      "type": "integer",
+      "default": 10
+     },
+     "exclude_hubs_percentile": {
+      "type": "number",
+      "description": "Suppress nodes whose degree exceeds this percentile (0-100) of the degree distribution, matching cluster()'s hub exclusion"
+     },
+     "project_path": {
+      "type": "string",
+      "description": "Absolute path to a project directory containing graphify-out/graph.json. Optional — defaults to the graph this server was started with."
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "name": "graph_stats",
+   "description": "Return summary statistics: node count, edge count, communities, confidence breakdown.",
+   "input_schema": {
+    "properties": {
+     "project_path": {
+      "type": "string",
+      "description": "Absolute path to a project directory containing graphify-out/graph.json. Optional — defaults to the graph this server was started with."
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "name": "shortest_path",
+   "description": "Find the shortest path between two concepts in the knowledge graph. Follows stored edge direction by default; set undirected=true to ignore it.",
+   "input_schema": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "description": "Source concept label or keyword"
+     },
+     "target": {
+      "type": "string",
+      "description": "Target concept label or keyword"
+     },
+     "max_hops": {
+      "type": "integer",
+      "default": 8,
+      "description": "Maximum hops to consider"
+     },
+     "undirected": {
+      "type": "boolean",
+      "default": false,
+      "description": "Ignore stored edge direction when searching"
+     },
+     "project_path": {
+      "type": "string",
+      "description": "Absolute path to a project directory containing graphify-out/graph.json. Optional — defaults to the graph this server was started with."
+     }
+    },
+    "required": [
+     "source",
+     "target"
+    ],
+    "type": "object"
+   }
+  }
+ ],
+ "memory": [
+  {
+   "name": "recall_project",
+   "description": "Find original source evidence and current reviewed memory. Optional local model profiles select explicitly configured CPU embedding and reranking; leave the reranker unset for a project holding one conversation's sessions, where it did not raise held-out recall and took about 20 s per question. Continue incomplete sources before making decisions. Use it instead of grep when you do not know the exact name, or when the answer spans files, documents or history.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string"
+     },
+     "max_tokens": {
+      "type": "integer",
+      "default": 3000
+     },
+     "max_chars": {
+      "type": "integer",
+      "default": 12000
+     },
+     "mode": {
+      "type": "string",
+      "default": "auto"
+     },
+     "needs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "local_embedding_profile": {
+      "type": "string"
+     },
+     "local_reranker_profile": {
+      "type": "string"
+     },
+     "pack_order": {
+      "type": "string",
+      "enum": [
+       "rank",
+       "chronological"
+      ],
+      "description": "chronological presents the selected excerpts by date, with markers where a source's text between two excerpts is not shown; selection stays by rank"
+     },
+     "reading_guidance": {
+      "type": "boolean",
+      "description": "add guidance on weighing what users said against what assistants suggested"
+     },
+     "skip_shown": {
+      "type": "boolean",
+      "description": "answer excerpts this connection already returned with one-line references and spend their budget on further hits"
+     },
+     "include": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300
+      },
+      "description": "search only sources whose id starts with one of these prefixes: file: for the project's files, file:docs/ for a folder, connector:<id>: for one connector's documents"
+     },
+     "shown": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "source spans already in your context; covered hits return as references",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "byte_start": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "byte_end": {
+         "type": "integer",
+         "minimum": 1
+        }
+       },
+       "required": [
+        "id",
+        "byte_start",
+        "byte_end"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "repo": {
+      "type": "string",
+      "description": "The project to read, by id or key (list_projects lists the ids). Without it, recall_project searches every project of the workspace you can read, and read_project_source needs it."
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "read_project_source",
+   "description": "Read an authorized original source by ID or repository path, with exact byte continuation.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "source_id": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     },
+     "start_byte": {
+      "type": "integer"
+     },
+     "start_line": {
+      "type": "integer"
+     },
+     "line_count": {
+      "type": "integer"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "snapshot": {
+      "type": "string",
+      "description": "a repository snapshot digest: read a file as that snapshot held it"
+     },
+     "repo": {
+      "type": "string",
+      "description": "The project to read, by id or key (list_projects lists the ids). Without it, recall_project searches every project of the workspace you can read, and read_project_source needs it."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "list_projects",
+   "description": "List the projects of this workspace you can read: their ids (for repo), names and when they were last synced, 100 at a time (offset and limit page through them).",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "offset": {
+      "type": "integer"
+     },
+     "limit": {
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "pack",
+   "description": "Pack the project's code for a question into one block of text within a token budget (budget, default 32000): an architecture summary, the most relevant code (small files whole, large ones as excerpts with line numbers), callers and callees, tests, docs and a manifest of what is in and what was left out. Call it once before a repository-wide question or a change that spans files, instead of many searches and reads; cite code from it as path:line.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string",
+      "description": "the question or change request; leave it out for a whole-repository overview"
+     },
+     "budget": {
+      "type": "integer",
+      "default": 32000,
+      "minimum": 512,
+      "maximum": 200000,
+      "description": "the pack's size in tokens, a hard limit"
+     },
+     "repo": {
+      "type": "string",
+      "description": "The project to read, by id or key (list_projects lists the ids). Without it, recall_project searches every project of the workspace you can read, and read_project_source needs it."
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

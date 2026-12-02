@@ -1,0 +1,9 @@
+.venv/
+bin/
+docs.json
+docs-index*.log
+.docs-index.lock
+.groundwork/
+__pycache__/
+*.pyc
+.pytest_cache/

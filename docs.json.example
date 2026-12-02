@@ -1,0 +1,100 @@
+{
+  "_note": "Copy to docs.json and edit the roots. sensitivity: study | personal | private (private is never indexed). enabled=false requires an explicit command.",
+  "db": {
+    "container": "groundwork-postgres",
+    "user": "groundwork",
+    "database": "groundwork",
+    "table": "kn_docs"
+  },
+  "embedding": {
+    "api": "openai",
+    "model": "nomic-embed-text",
+    "dim": 768,
+    "dimensions": 768,
+    "batch": 32,
+    "url": "http://127.0.0.1:11434/v1"
+  },
+  "chunk": {
+    "chars": 1800,
+    "overlap": 250,
+    "min_chars": 80,
+    "min_words_doc": 40
+  },
+  "limits": {
+    "max_file_mb": 250,
+    "max_chunks_per_file": 4000
+  },
+  "exclude_globs": [
+    "**/._*",
+    "**/.DS_Store",
+    "**/.git/**",
+    "**/__pycache__/**",
+    "**/node_modules/**",
+    "**/.venv/**",
+    "**/venv/**",
+    "**/site-packages/**",
+    "**/_ocr/**",
+    "**/models/**",
+    "**/hf-cache/**",
+    "**/*password*",
+    "**/*1password*",
+    "**/*credential*",
+    "**/*.key",
+    "**/*.pem",
+    "**/*.p12",
+    "**/*.pfx",
+    "**/*.kdbx",
+    "**/id_rsa*",
+    "**/.env",
+    "**/.env.*",
+    "**/frames_ocr/**"
+  ],
+  "extensions": [
+    ".pdf",
+    ".txt",
+    ".md",
+    ".markdown",
+    ".rst",
+    ".tex",
+    ".html",
+    ".htm",
+    ".docx",
+    ".pptx",
+    ".xlsx",
+    ".odt",
+    ".epub",
+    ".csv",
+    ".py",
+    ".r",
+    ".sql",
+    ".sh"
+  ],
+  "roots": [
+    {
+      "name": "sample-kb",
+      "path": "./examples/sample-kb",
+      "collection": "study",
+      "sensitivity": "study",
+      "enabled": true
+    },
+    {
+      "name": "sample-repo",
+      "path": "./examples/sample-repo",
+      "collection": "study",
+      "sensitivity": "study",
+      "enabled": true
+    },
+    {
+      "name": "my-documents",
+      "path": "~/Documents",
+      "collection": "personal",
+      "sensitivity": "personal",
+      "enabled": false
+    }
+  ],
+  "collection_rules": {
+    "personal": {
+      "exclude_extensions": [".py", ".r", ".sql", ".sh"]
+    }
+  }
+}
