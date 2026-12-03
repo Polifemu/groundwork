@@ -7,3 +7,5 @@ docs-index*.log
 __pycache__/
 *.pyc
 .pytest_cache/
+
+graphify-out/
