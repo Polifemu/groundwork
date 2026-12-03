@@ -1,7 +1,10 @@
 PY ?= python3
 KN ?= ./bin/kn
 
-.PHONY: install postgres index demo test doctor selftest clean
+.PHONY: bootstrap install postgres index demo test doctor selftest code-graph ocr clean
+
+bootstrap:
+	./scripts/bootstrap.sh
 
 install:
 	./scripts/install.sh
@@ -25,6 +28,12 @@ doctor:
 
 selftest:
 	./scripts/selftest.sh
+
+code-graph:
+	./scripts/code-graph.sh
+
+ocr:
+	./scripts/ocr.sh
 
 clean:
 	rm -rf .venv bin docs-index.log .docs-index.lock

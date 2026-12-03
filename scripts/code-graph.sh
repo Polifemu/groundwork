@@ -16,11 +16,12 @@ echo "== build sample graph =="
 "$GRAPHIFY" update "$ROOT/examples/sample-repo" --no-cluster
 
 GRAPH="$ROOT/examples/sample-repo/graphify-out/graph.json"
-if (echo > /dev/tcp/127.0.0.1/8095) >/dev/null 2>&1; then
-  echo "code graph MCP already listening on 127.0.0.1:8095"
+PORT="${KN_CODE_PORT:-8095}"
+if (echo > "/dev/tcp/127.0.0.1/$PORT") >/dev/null 2>&1; then
+  echo "code graph MCP already listening on 127.0.0.1:$PORT"
   exit 0
 fi
 
-echo "== serve code graph on http://127.0.0.1:8095/mcp =="
+echo "== serve code graph on http://127.0.0.1:$PORT/mcp =="
 exec "$ROOT/.venv/bin/python" -m graphify.serve "$GRAPH" \
-  --transport http --host 127.0.0.1 --port 8095
+  --transport http --host 127.0.0.1 --port "$PORT"

@@ -25,9 +25,10 @@ echo "== 4/5 index sample KB (FTS, no embeddings) =="
 "$ROOT/bin/kn" docs index --root sample-kb --no-embed
 
 echo "== 5/5 sample code graph =="
+PORT="${KN_CODE_PORT:-8095}"
 if [[ "${WITH_CODE_GRAPH:-1}" == "1" ]]; then
-  if (echo > /dev/tcp/127.0.0.1/8095) >/dev/null 2>&1; then
-    echo "code graph already listening on :8095"
+  if (echo > "/dev/tcp/127.0.0.1/$PORT") >/dev/null 2>&1; then
+    echo "code graph already listening on :$PORT"
   else
     "$ROOT/scripts/code-graph.sh" > "$ROOT/.codegraph.log" 2>&1 &
     echo $! > "$ROOT/.codegraph.pid"
