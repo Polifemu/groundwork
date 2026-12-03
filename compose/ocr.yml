@@ -1,0 +1,6 @@
+services:
+  ocr:
+    build:
+      context: ../ocr
+    container_name: groundwork-ocr
+    command: ["sleep", "infinity"]

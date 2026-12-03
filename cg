@@ -6,7 +6,8 @@ set -euo pipefail
 
 GRAPHIFY="${KN_GRAPHIFY:-$(command -v graphify || true)}"
 if [[ -z "$GRAPHIFY" ]]; then
-  for candidate in "$HOME/Code/ai-projects/graphify/.venv/bin/graphify" "$HOME/.local/bin/graphify"; do
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  for candidate in "$SCRIPT_DIR/.venv/bin/graphify" "$HOME/Code/ai-projects/graphify/.venv/bin/graphify" "$HOME/.local/bin/graphify"; do
     if [[ -x "$candidate" ]]; then GRAPHIFY="$candidate"; break; fi
   done
 fi

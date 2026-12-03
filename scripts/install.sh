@@ -17,6 +17,14 @@ fi
 "$ROOT/.venv/bin/python" -m pip install -U pip >/dev/null
 "$ROOT/.venv/bin/python" -m pip install "mcp>=2.3"
 
+WITH_CODE_GRAPH="${WITH_CODE_GRAPH:-1}"
+if [[ "$WITH_CODE_GRAPH" == "1" ]]; then
+  echo "installing Graphify (code graph)..."
+  "$ROOT/.venv/bin/python" -m pip install "graphifyy>=0.9"
+else
+  echo "skipping Graphify (WITH_CODE_GRAPH=0)"
+fi
+
 if [[ ! -f "$ROOT/docs.json" ]]; then
   cp "$ROOT/docs.json.example" "$ROOT/docs.json"
   sed -i "s|\"./examples/|\"$ROOT/examples/|g" "$ROOT/docs.json"

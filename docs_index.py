@@ -493,7 +493,7 @@ def _ocr_page(path: Path, page: int, base: str) -> tuple[int, str] | None:
             return None
         with img.open("rb") as fh:
             proc = subprocess.run(
-                ["docker", "exec", "-i", os.environ.get("KN_OCR_CONTAINER", "deeptutor"), "tesseract", "stdin", "stdout",
+                ["docker", "exec", "-i", os.environ.get("KN_OCR_CONTAINER", "groundwork-ocr"), "tesseract", "stdin", "stdout",
                  "-l", "ita+eng", "--psm", "3"],
                 stdin=fh, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=180,
             )

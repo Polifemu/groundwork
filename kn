@@ -83,6 +83,13 @@ GRAPHICLE = _path(
     str(HOME / ".local/bin/graphicle"),
     default=str(HOME / ".local/bin/graphicle"),
 )
+GRAPHIFY = _path(
+    "KN_GRAPHIFY",
+    str(HERE / ".venv/bin/graphify"),
+    str(HOME / "Code/ai-projects/graphify/.venv/bin/graphify"),
+    str(HOME / ".local/bin/graphify"),
+    default=str(HERE / ".venv/bin/graphify"),
+)
 CG = _path(
     "KN_CG",
     str(HERE / "cg"),
@@ -137,6 +144,11 @@ HERMES_PY = _path(
     str(HOME / ".hermes/hermes-agent/venv/bin/python"),
     default=str(HOME / ".hermes/hermes-agent/venv/bin/python"),
 )
+
+PG_CONTAINER = os.environ.get("KN_PG_CONTAINER", "groundwork-postgres")
+PG_USER = os.environ.get("KN_PG_USER", "groundwork")
+PG_DB = os.environ.get("KN_PG_DB", "groundwork")
+FACTS_TABLE = os.environ.get("KN_FACTS_TABLE", "mem0")
 
 SKILL_LINKS = {
     "opencode": HOME / ".config/opencode/skills/knowledge-navigation",
@@ -770,14 +782,14 @@ def pg_facts(query: str, limit: int = 8) -> str:
         "WITH q AS (SELECT websearch_to_tsquery('simple', '" + q + "') AS tsq) "
         "SELECT payload->>'data', (payload->>'trust_score')::float8, "
         "payload->>'updated_at', payload->>'agent_id' "
-        "FROM mem0, q "
+        f"FROM {FACTS_TABLE}, q "
         "WHERE to_tsvector('simple', coalesce(payload->>'text_lemmatized', payload->>'data')) @@ q.tsq "
         "ORDER BY ts_rank(to_tsvector('simple', coalesce(payload->>'text_lemmatized', payload->>'data')), q.tsq) DESC, "
         "2 DESC NULLS LAST, 3 DESC NULLS LAST "
         f"LIMIT {max(1, min(int(limit), 50))};"
     )
     try:
-        proc = run(["docker", "exec", "postgres-graphrag", "psql", "-U", "hermes", "-d", "graphrag",
+        proc = run(["docker", "exec", PG_CONTAINER, "psql", "-U", PG_USER, "-d", PG_DB,
                     "-tAF", "\t", "-c", sql], timeout=25)
     except Exception as exc:
         return f"[pgvector unavailable] {type(exc).__name__}: {exc}"
@@ -785,7 +797,7 @@ def pg_facts(query: str, limit: int = 8) -> str:
         return f"[pgvector query failed] {(proc.stderr or proc.stdout).strip()[:300]}"
     rows = [line for line in (proc.stdout or "").splitlines() if line.strip()]
     if not rows:
-        return "nessun fatto pertinente (provider Hermes, tabella mem0)"
+        return f"no relevant facts (table {FACTS_TABLE})"
     out = []
     for line in rows:
         parts = line.split("\t")

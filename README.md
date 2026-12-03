@@ -81,34 +81,40 @@ contract is [`KNOWLEDGE_NAVIGATION.md`](KNOWLEDGE_NAVIGATION.md).
 
 ## Quickstart
 
-Requirements: Python 3.11+, Docker (for Postgres/pgvector), and an embedding
-endpoint (Ollama with `nomic-embed-text`, or any OpenAI-compatible server).
+Requirements: Python 3.11+ and Docker. Vector search needs an embedding endpoint
+(Ollama `nomic-embed-text` or any OpenAI-compatible server), but full-text search
+works without it. PDFs need `pdftotext`/`pdfinfo` (poppler).
 
 ```bash
 git clone https://github.com/Polifemu/groundwork && cd groundwork
-./scripts/install.sh
-
-# Optional but recommended: prove the docs + MCP core in one command.
-./scripts/selftest.sh
-
-# Postgres + pgvector
-docker compose -f compose/postgres.yml up -d
-
-# Edit docs.json: roots, embedding URL/model. Then index the sample KB:
-./bin/kn docs index --root sample-kb
-./bin/kn docs status
-
-# Wire the MCP endpoint into your agent(s)
+./scripts/bootstrap.sh
 ./bin/kn install --dry-run
 ./bin/kn install opencode      # or: claude, codex, hermes, agents
-
-# Health check
-./bin/kn doctor
+./bin/kn status
 ```
 
+`bootstrap.sh` does the whole first run:
+
+1. creates `.venv`, installs `mcp` and **Graphify** (`WITH_CODE_GRAPH=0` skips it);
+2. starts Postgres/pgvector and seeds the facts table;
+3. indexes the sample KB (FTS, no embeddings);
+4. builds the sample code graph and serves it on `127.0.0.1:8095`;
+5. runs `scripts/selftest.sh` and prints the next steps.
+
 The sample KB is in [`examples/sample-kb/`](examples/sample-kb/): decisions,
-a process SOP, and a glossary. It is intentionally small; the point is the
-citation, not the corpus.
+a process SOP, and a glossary. The sample repo is in
+[`examples/sample-repo/`](examples/sample-repo/).
+
+### Manual steps (same result)
+
+```bash
+./scripts/install.sh
+docker compose -f compose/postgres.yml up -d
+docker exec -i groundwork-postgres psql -U groundwork -d groundwork < scripts/seed_facts.sql
+./bin/kn docs index --root sample-kb --no-embed
+./scripts/code-graph.sh        # foreground; Ctrl-C to stop
+./scripts/selftest.sh
+```
 
 ### Manual MCP config (any client)
 
@@ -236,8 +242,10 @@ groundwork/
 ├── knowledge-navigation/  # SKILL.md for Claude/Codex/OpenCode
 ├── docs.json.example      # roots, embedding, chunking, exclusions
 ├── config/                # kn.env, OpenCode template, MCP snippets
-├── compose/               # postgres / full (Neo4j)
-├── scripts/               # install.sh, doctor.sh
+├── compose/               # postgres / full (Neo4j) / ocr
+├── scripts/               # install, bootstrap, selftest, code-graph, ocr
+├── memory/                # file-based memory fallback (path:line citations)
+├── ocr/                   # optional Tesseract image
 ├── examples/              # sample-kb, sample-repo
 ├── docs/                  # architecture, layers, profiles, adding a source
 └── tests/                 # contract tests (no services required)

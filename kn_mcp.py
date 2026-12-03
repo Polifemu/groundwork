@@ -86,9 +86,10 @@ GRAPHICLE = _path(
 )
 GRAPHIFY = _path(
     "KN_GRAPHIFY",
+    str(HERE / ".venv/bin/graphify"),
     str(HOME / "Code/ai-projects/graphify/.venv/bin/graphify"),
     str(HOME / ".local/bin/graphify"),
-    default=str(HOME / ".local/bin/graphify"),
+    default=str(HERE / ".venv/bin/graphify"),
 )
 SWEEP = _path(
     "KN_SWEEP",
